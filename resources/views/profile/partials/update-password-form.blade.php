@@ -1,11 +1,13 @@
 <section>
     <header>
         <h2 class="text-base font-bold tracking-tight text-white">
-            {{ __('Update Password') }}
+            {{ $user->has_password ? __('Update Password') : __('Set Password') }}
         </h2>
 
         <p class="mt-1 text-xs text-zinc-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
+            {{ $user->has_password
+                ? __('Ensure your account is using a long, random password to stay secure.')
+                : __('Add a local password so you can also sign in with email or unlink OAuth providers.') }}
         </p>
     </header>
 
@@ -13,11 +15,13 @@
         @csrf
         @method('put')
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
-        </div>
+        @if ($user->has_password)
+            <div>
+                <x-input-label for="update_password_current_password" :value="__('Current Password')" />
+                <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
+                <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
+            </div>
+        @endif
 
         <div>
             <x-input-label for="update_password_password" :value="__('New Password')" />

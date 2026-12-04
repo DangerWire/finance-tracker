@@ -16,11 +16,18 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 
 #[Fillable(['name', 'email', 'password', 'prefers_base_currency', 'currency', 'telegram_chat_id', 'telegram_username', 'telegram_link_token', 'telegram_link_token_expires_at'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'has_password' => true,
+    ];
 
     /**
      * Get the user's primary currency, falling back to the configured base currency.
@@ -47,6 +54,10 @@ class User extends Authenticatable
             'password' => 'hashed',
             'prefers_base_currency' => 'boolean',
             'telegram_link_token_expires_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'has_password' => 'boolean',
         ];
     }
 
@@ -227,6 +238,32 @@ class User extends Authenticatable
         ]);
 
         return $token;
+    }
+
+    /**
+     * Get the OAuth social accounts connected to this user.
+     *
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * Determine whether confirmed TOTP two-factor authentication is active.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * Determine whether 2FA setup has been started but not yet confirmed.
+     */
+    public function hasPendingTwoFactorSetup(): bool
+    {
+        return filled($this->two_factor_secret) && $this->two_factor_confirmed_at === null;
     }
 
     /**

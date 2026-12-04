@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DebtController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionExportController;
 use App\Http\Controllers\TransactionImportController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -92,6 +94,24 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/profile/telegram/link', [TelegramLinkController::class, 'link'])->name('profile.telegram.link');
     Route::delete('/profile/telegram/unlink', [TelegramLinkController::class, 'unlink'])->name('profile.telegram.unlink');
+
+    Route::post('/profile/two-factor', [TwoFactorAuthenticationController::class, 'enable'])
+        ->middleware('throttle:10,1')
+        ->name('profile.two-factor.enable');
+    Route::post('/profile/two-factor/confirm', [TwoFactorAuthenticationController::class, 'confirm'])
+        ->middleware('throttle:10,1')
+        ->name('profile.two-factor.confirm');
+    Route::post('/profile/two-factor/recovery-codes', [TwoFactorAuthenticationController::class, 'regenerateRecoveryCodes'])
+        ->middleware('throttle:5,1')
+        ->name('profile.two-factor.recovery-codes');
+    Route::delete('/profile/two-factor', [TwoFactorAuthenticationController::class, 'disable'])
+        ->middleware('throttle:10,1')
+        ->name('profile.two-factor.disable');
+
+    Route::delete('/profile/social/{provider}', [SocialAuthController::class, 'unlink'])
+        ->whereIn('provider', ['google', 'github'])
+        ->middleware('throttle:10,1')
+        ->name('profile.social.unlink');
 });
 
 Route::post('/api/telegram/webhook', TelegramWebhookController::class)

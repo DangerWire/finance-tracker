@@ -49,6 +49,8 @@
         </div>
     </form>
 
+    @include('auth.partials.social-buttons')
+
     <div class="mt-6 pt-4 text-center border-t border-white/[0.06] text-xs text-zinc-400">
         <span>{{ __('Already registered?') }}</span>
         <a href="{{ route('login') }}" class="ml-1 text-emerald-400 hover:text-emerald-300 font-medium transition-colors">

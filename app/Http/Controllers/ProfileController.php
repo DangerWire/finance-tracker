@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\ConvertTransactionAmount;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\SocialAuthService;
+use App\Services\TwoFactorAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,11 +17,18 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request, SocialAuthService $socialAuth, TwoFactorAuthService $twoFactor): View
     {
+        $user = $request->user();
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
             'currencies' => config('finance.supported_currencies', []),
+            'socialAccounts' => $user->socialAccounts()->get()->keyBy('provider'),
+            'socialProviders' => $socialAuth->allProviders(),
+            'twoFactorQrCode' => $user->hasPendingTwoFactorSetup()
+                ? $twoFactor->qrCodeDataUri($user, (string) $user->two_factor_secret)
+                : null,
         ]);
     }
 

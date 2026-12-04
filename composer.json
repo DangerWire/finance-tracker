@@ -7,8 +7,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "*",
         "laravel/framework": "^13.17",
+        "laravel/socialite": "*",
         "laravel/tinker": "^3.0",
+        "pragmarx/google2fa": "*",
         "prism-php/prism": "^0.100.1"
     },
     "require-dev": {
