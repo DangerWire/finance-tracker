@@ -73,7 +73,7 @@ class TransactionImportController extends Controller
 
         $result = $this->importer->validate($parsed['rows'], $mapping, $signedAmount, $request->user());
 
-        $key = $this->stage($request->file('file')->getClientOriginalName(), [
+        $key = $this->stage($request->user()->id, $request->file('file')->getClientOriginalName(), [
             'headers' => $parsed['headers'],
             'rows' => $parsed['rows'],
             'mapping' => $mapping,
@@ -111,7 +111,7 @@ class TransactionImportController extends Controller
             'signed_amount' => ['nullable', 'in:yes,no'],
         ]);
 
-        $payload = $this->readStaged((string) $validated['upload_key']);
+        $payload = $this->readStaged((string) $validated['upload_key'], $request->user()->id);
 
         if ($payload === null) {
             return response()->json(['message' => 'expired'], 410);
@@ -172,7 +172,7 @@ class TransactionImportController extends Controller
             'skip_duplicates' => ['nullable', 'boolean'],
         ]);
 
-        $payload = $this->readStaged((string) $validated['upload_key']);
+        $payload = $this->readStaged((string) $validated['upload_key'], $request->user()->id);
 
         if ($payload === null) {
             return back()->withErrors([
@@ -276,11 +276,11 @@ class TransactionImportController extends Controller
      *
      * @param  array<string, mixed>  $payload
      */
-    private function stage(string $filename, array $payload): string
+    private function stage(int $userId, string $filename, array $payload): string
     {
         $key = Str::uuid()->toString();
 
-        $this->writeStaged($key, ['filename' => $filename, ...$payload]);
+        $this->writeStaged($key, ['user_id' => $userId, 'filename' => $filename, ...$payload]);
 
         return $key;
     }
@@ -290,6 +290,10 @@ class TransactionImportController extends Controller
      */
     private function writeStaged(string $key, array $payload): void
     {
+        if (! Str::isUuid($key)) {
+            return;
+        }
+
         Storage::disk('local')->put(
             self::STAGING_DIRECTORY.'/'.$key.'.json',
             json_encode($payload, JSON_THROW_ON_ERROR),
@@ -299,8 +303,12 @@ class TransactionImportController extends Controller
     /**
      * @return array<string, mixed>|null
      */
-    private function readStaged(string $key): ?array
+    private function readStaged(string $key, int $userId): ?array
     {
+        if (! Str::isUuid($key)) {
+            return null;
+        }
+
         $raw = Storage::disk('local')->get(self::STAGING_DIRECTORY.'/'.$key.'.json');
 
         if ($raw === null || $raw === '') {
@@ -308,14 +316,24 @@ class TransactionImportController extends Controller
         }
 
         try {
-            return json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             return null;
         }
+
+        if (! is_array($payload) || (int) ($payload['user_id'] ?? 0) !== $userId) {
+            return null;
+        }
+
+        return $payload;
     }
 
     private function discard(string $key): void
     {
+        if (! Str::isUuid($key)) {
+            return;
+        }
+
         Storage::disk('local')->delete(self::STAGING_DIRECTORY.'/'.$key.'.json');
     }
 }

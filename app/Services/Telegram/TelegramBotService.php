@@ -353,9 +353,18 @@ class TelegramBotService
         $hash = $params['hash'];
         unset($params['hash']);
 
-        // Check authentication date expiration (24h)
-        if (isset($params['auth_date']) && (time() - (int) $params['auth_date'] > 86400)) {
-            Log::warning('Telegram Mini App initData expired', ['auth_date' => $params['auth_date']]);
+        // Require a valid, non-future auth_date within a 24h window.
+        if (! isset($params['auth_date']) || ! is_numeric($params['auth_date'])) {
+            Log::warning('Telegram Mini App initData missing auth_date');
+
+            return null;
+        }
+
+        $authDate = (int) $params['auth_date'];
+        $now = time();
+
+        if ($authDate <= 0 || ($now - $authDate) > 86400 || $authDate > ($now + 300)) {
+            Log::warning('Telegram Mini App initData expired or invalid auth_date', ['auth_date' => $params['auth_date']]);
 
             return null;
         }

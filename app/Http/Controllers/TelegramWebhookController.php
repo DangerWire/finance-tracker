@@ -15,6 +15,12 @@ class TelegramWebhookController extends Controller
     public function __invoke(Request $request, TelegramMessageRouter $router): JsonResponse
     {
         $expectedSecret = (string) config('services.telegram.webhook_secret', '');
+        if (blank($expectedSecret) && app()->isProduction()) {
+            Log::error('Telegram webhook rejected: webhook secret is not configured in production');
+
+            return response()->json(['error' => 'Service unavailable'], 503);
+        }
+
         if (filled($expectedSecret)) {
             $providedSecret = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
             if (! hash_equals($expectedSecret, $providedSecret)) {

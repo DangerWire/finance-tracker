@@ -22,6 +22,7 @@ Route::get('/', function () {
 
 Route::put('/locale/{locale}', [LocaleController::class, 'update'])
     ->whereIn('locale', ['en', 'id'])
+    ->middleware('throttle:30,1')
     ->name('locale.update');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -36,8 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/imports', [TransactionImportController::class, 'index'])
         ->name('transaction-imports.index');
     Route::post('/transactions/import/preview', [TransactionImportController::class, 'preview'])
+        ->middleware('throttle:20,1')
         ->name('transaction-imports.preview');
     Route::post('/transactions/import/remap', [TransactionImportController::class, 'remap'])
+        ->middleware('throttle:20,1')
         ->name('transaction-imports.remap');
     Route::post('/transactions/import', [TransactionImportController::class, 'store'])
         ->name('transaction-imports.store');
@@ -64,7 +67,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('budgets', BudgetController::class);
 
     Route::get('/friends', [FriendshipController::class, 'index'])->name('friends.index');
-    Route::post('/friends', [FriendshipController::class, 'store'])->name('friends.store');
+    Route::post('/friends', [FriendshipController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('friends.store');
     Route::patch('/friends/{friendship}', [FriendshipController::class, 'update'])->name('friends.update');
     Route::delete('/friends/{friendship}', [FriendshipController::class, 'destroy'])->name('friends.destroy');
 
@@ -77,7 +82,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/debts/{debt}/dispute', [DebtController::class, 'dispute'])->name('debts.dispute');
 
     Route::get('/insights', [SpendingInsightController::class, 'index'])->name('insights.index');
-    Route::post('/insights/generate', [SpendingInsightController::class, 'generate'])->name('insights.generate');
+    Route::post('/insights/generate', [SpendingInsightController::class, 'generate'])
+        ->middleware('throttle:10,1')
+        ->name('insights.generate');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -87,7 +94,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile/telegram/unlink', [TelegramLinkController::class, 'unlink'])->name('profile.telegram.unlink');
 });
 
-Route::post('/api/telegram/webhook', TelegramWebhookController::class)->name('telegram.webhook');
-Route::post('/telegram/mini-app-auth', [TelegramMiniAppAuthController::class, 'authenticate'])->name('telegram.mini-app.auth');
+Route::post('/api/telegram/webhook', TelegramWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('telegram.webhook');
+Route::post('/telegram/mini-app-auth', [TelegramMiniAppAuthController::class, 'authenticate'])
+    ->middleware('throttle:20,1')
+    ->name('telegram.mini-app.auth');
 
 require __DIR__.'/auth.php';

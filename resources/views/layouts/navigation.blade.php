@@ -5,7 +5,7 @@
     $debtsUrl = Route::has('debts.index') ? route('debts.index') : url('/debts');
 @endphp
 
-<nav x-data="{ open: false }" aria-label="Primary" class="bg-[#0c0d12]/90 border-b border-white/[0.06] backdrop-blur-md sticky top-0 z-40">
+<nav x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false" aria-label="Primary" class="bg-[#0c0d12]/90 border-b border-white/[0.06] backdrop-blur-md sticky top-0 z-40">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -413,6 +413,7 @@
                     @click="open = ! open"
                     :aria-expanded="open.toString()"
                     aria-controls="mobile-nav-menu"
+                    aria-label="{{ __('Toggle navigation menu') }}"
                     class="inline-flex items-center justify-center p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 transition duration-150 ease-in-out"
                 >
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -425,64 +426,80 @@
     </div>
 
     <!-- Responsive Navigation Menu -->
-    <div id="mobile-nav-menu" :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden border-t border-white/[0.06] bg-[#0c0d12]/95 backdrop-blur-md">
-        <div class="pt-3 pb-4 space-y-1 px-4">
+    <div id="mobile-nav-menu" :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-white/[0.06] bg-[#0c0d12]/95 backdrop-blur-md">
+        <div class="pt-3 pb-3 space-y-2 px-4">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
-            <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                {{ __('Transactions') }}
+            <div class="pt-2">
+                <div class="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                    {{ __('Transactions') }}
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <x-responsive-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">
+                        {{ __('Transactions') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                        {{ __('Recurring') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
+                        {{ __('Budgets') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('insights.index')" :active="request()->routeIs('insights.*')">
+                        {{ __('Insights') }}
+                    </x-responsive-nav-link>
+                </div>
             </div>
-            <x-responsive-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">
-                {{ __('Transactions') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
-                {{ __('Recurring') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
-                {{ __('Budgets') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('insights.index')" :active="request()->routeIs('insights.*')">
-                {{ __('Insights') }}
-            </x-responsive-nav-link>
 
-            <div class="pt-3 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                {{ __('Social') }}
-            </div>
-            <x-responsive-nav-link :href="$friendsUrl" :active="request()->routeIs('friends.*')">
-                {{ __('Friends') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="$debtsUrl" :active="request()->routeIs('debts.*')">
-                {{ __('Debts') }}
-            </x-responsive-nav-link>
-
-            <div class="pt-3">
-                <x-language-switcher />
+            <div class="pt-2">
+                <div class="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                    {{ __('Social') }}
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <x-responsive-nav-link :href="$friendsUrl" :active="request()->routeIs('friends.*')">
+                        {{ __('Friends') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="$debtsUrl" :active="request()->routeIs('debts.*')">
+                        {{ __('Debts') }}
+                    </x-responsive-nav-link>
+                </div>
             </div>
         </div>
 
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-2 border-t border-white/[0.06] bg-[#09090b]">
-            <div class="px-4">
-                <div class="font-medium text-sm text-zinc-100">{{ Auth::user()->name }}</div>
-                <div class="font-mono-num text-xs text-zinc-400">{{ Auth::user()->email }}</div>
+        <!-- Account Section -->
+        <div class="px-4 pt-3 pb-4 border-t border-white/[0.06] bg-[#09090b]/90 space-y-3">
+            <div class="px-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {{ __('Account') }}
             </div>
 
-            <div class="mt-3 space-y-1 px-2">
-                <x-responsive-nav-link :href="route('profile.edit')">
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-zinc-900/70 px-3 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+                    <div class="min-w-0">
+                        <div class="font-medium text-sm text-zinc-100 truncate">{{ Auth::user()->name }}</div>
+                        <div class="font-mono-num text-xs text-zinc-400 truncate">{{ Auth::user()->email }}</div>
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    <x-language-switcher />
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <x-responsive-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.*')">
                     {{ __('Profile') }}
                 </x-responsive-nav-link>
 
-                <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
 
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
+                    <button
+                        type="submit"
+                        class="flex items-center justify-between w-full px-3 py-2 rounded-lg text-start text-sm font-medium text-zinc-300 border border-white/[0.06] bg-zinc-900/40 hover:text-rose-300 hover:bg-rose-500/10 hover:border-rose-500/25 transition duration-150 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
+                    >
+                        <span>{{ __('Log Out') }}</span>
+                    </button>
                 </form>
             </div>
         </div>

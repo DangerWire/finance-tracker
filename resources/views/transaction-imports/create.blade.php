@@ -71,17 +71,28 @@
                 ['mapping[note]', @json(__('Note column')), false],
             ];
 
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;',
+                }[char]));
+            }
+
             function selectMarkup(field, label, required, chosen) {
-                const options = [`<option value="">— ${required ? '{{ __('choose a column') }}' : '{{ __('not in this file') }}'} —</option>`];
+                const options = [`<option value="">— ${escapeHtml(required ? @json(__('choose a column')) : @json(__('not in this file')))} —</option>`];
 
                 headers.forEach((header) => {
-                    options.push(`<option value="${header}" ${header === chosen ? 'selected' : ''}>${header}</option>`);
+                    const safeHeader = escapeHtml(header);
+                    options.push(`<option value="${safeHeader}" ${header === chosen ? 'selected' : ''}>${safeHeader}</option>`);
                 });
 
                 return `
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">${label}</label>
-                        <select name="${field}" class="mapping mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <label class="block text-sm font-medium text-gray-700">${escapeHtml(label)}</label>
+                        <select name="${escapeHtml(field)}" class="mapping mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             ${options.join('')}
                         </select>
                     </div>`;
@@ -95,35 +106,39 @@
                     selectMarkup(name, label, required, (data.mapping || {})[name.split('[')[1].replace(']', '')]
                 )).join('');
 
-                const problems = data.invalid_count > 0
+                const invalidCount = Number(data.invalid_count) || 0;
+                const invalidRows = Array.isArray(data.invalid) ? data.invalid : [];
+                const problems = invalidCount > 0
                     ? `<div class="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-lg px-4 py-3">
-                        <p class="font-medium">{{ __('skipped') }} ${data.invalid_count}</p>
+                        <p class="font-medium">{{ __('skipped') }} ${escapeHtml(invalidCount)}</p>
                         <ul class="mt-2 list-disc pl-5 space-y-1">
-                            ${data.invalid.map((row) => `<li>{{ __('Line') }} ${row.line}: ${row.errors.join(' ')}</li>`).join('')}
+                            ${invalidRows.map((row) => `<li>{{ __('Line') }} ${escapeHtml(row.line)}: ${escapeHtml((row.errors || []).join(' '))}</li>`).join('')}
                         </ul>
-                        ${data.invalid_count > data.invalid.length ? `<p class="mt-2">… ${data.invalid_count - data.invalid.length} {{ __('more') }}</p>` : ''}
+                        ${invalidCount > invalidRows.length ? `<p class="mt-2">… ${escapeHtml(invalidCount - invalidRows.length)} {{ __('more') }}</p>` : ''}
                     </div>`
                     : '';
 
-                const duplicatesWarning = data.duplicate_count > 0
+                const duplicateCount = Number(data.duplicate_count) || 0;
+                const duplicateRows = Array.isArray(data.duplicates) ? data.duplicates : [];
+                const duplicatesWarning = duplicateCount > 0
                     ? `<div class="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-lg px-4 py-3">
-                        <p class="font-medium">{{ __('Duplicates detected:') }} ${data.duplicate_count}</p>
+                        <p class="font-medium">{{ __('Duplicates detected:') }} ${escapeHtml(duplicateCount)}</p>
                         <ul class="mt-2 list-disc pl-5 space-y-1">
-                            ${data.duplicates.map((row) => `<li>{{ __('Line') }} ${row.line}: ${row.attributes.occurred_at} — ${row.attributes.amount} ${row.attributes.currency} (${row.reason})</li>`).join('')}
+                            ${duplicateRows.map((row) => `<li>{{ __('Line') }} ${escapeHtml(row.line)}: ${escapeHtml(row.attributes?.occurred_at)} — ${escapeHtml(row.attributes?.amount)} ${escapeHtml(row.attributes?.currency)} (${escapeHtml(row.reason)})</li>`).join('')}
                         </ul>
-                        ${data.duplicate_count > data.duplicates.length ? `<p class="mt-2">… ${data.duplicate_count - data.duplicates.length} {{ __('more') }}</p>` : ''}
+                        ${duplicateCount > duplicateRows.length ? `<p class="mt-2">… ${escapeHtml(duplicateCount - duplicateRows.length)} {{ __('more') }}</p>` : ''}
                     </div>`
                     : '';
 
-                const rows = data.preview.map((row) => {
-                    const a = row.attributes;
+                const rows = (Array.isArray(data.preview) ? data.preview : []).map((row) => {
+                    const a = row.attributes || {};
 
                     return `<tr class="border-t border-gray-100">
-                        <td class="px-3 py-2 text-sm text-gray-500">${row.line}</td>
-                        <td class="px-3 py-2 text-sm">${a.occurred_at}</td>
-                        <td class="px-3 py-2 text-sm">${a.type}</td>
-                        <td class="px-3 py-2 text-sm">${a.amount} ${a.currency}</td>
-                        <td class="px-3 py-2 text-sm text-gray-500">${a.category || ''}</td>
+                        <td class="px-3 py-2 text-sm text-gray-500">${escapeHtml(row.line)}</td>
+                        <td class="px-3 py-2 text-sm">${escapeHtml(a.occurred_at)}</td>
+                        <td class="px-3 py-2 text-sm">${escapeHtml(a.type)}</td>
+                        <td class="px-3 py-2 text-sm">${escapeHtml(a.amount)} ${escapeHtml(a.currency)}</td>
+                        <td class="px-3 py-2 text-sm text-gray-500">${escapeHtml(a.category || '')}</td>
                     </tr>`;
                 }).join('');
 
@@ -132,8 +147,8 @@
                     ${duplicatesWarning}
                     <div class="bg-white p-6 shadow-sm sm:rounded-lg space-y-4">
                         <p class="text-sm text-gray-700">
-                            <strong>${data.filename}</strong> &mdash;
-                            ${data.total_rows} {{ __('rows read,') }} ${data.valid_count} {{ __('ready to import.') }}
+                            <strong>${escapeHtml(data.filename)}</strong> &mdash;
+                            ${escapeHtml(data.total_rows)} {{ __('rows read,') }} ${escapeHtml(data.valid_count)} {{ __('ready to import.') }}
                         </p>
 
                         <p class="text-sm text-gray-500">
@@ -152,9 +167,9 @@
                             </span>
                         </label>
 
-                        <form method="POST" action="${storeUrl}" class="space-y-4">
-                            <input type="hidden" name="_token" value="${csrf}">
-                            <input type="hidden" name="upload_key" value="${data.upload_key}">
+                        <form method="POST" action="${escapeHtml(storeUrl)}" class="space-y-4">
+                            <input type="hidden" name="_token" value="${escapeHtml(csrf)}">
+                            <input type="hidden" name="upload_key" value="${escapeHtml(data.upload_key)}">
 
                             <label class="flex items-start gap-2 text-sm text-gray-700">
                                 <input type="hidden" name="skip_duplicates" value="0">
@@ -227,7 +242,10 @@
 
                     render({ ...data, headers: data.headers });
                 } catch (error) {
-                    result.innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-lg px-4 py-3">${error.message}</div>`;
+                    const alertEl = document.createElement('div');
+                    alertEl.className = 'bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-lg px-4 py-3';
+                    alertEl.textContent = error.message || 'The upload failed.';
+                    result.replaceChildren(alertEl);
                 } finally {
                     button.disabled = false;
                 }

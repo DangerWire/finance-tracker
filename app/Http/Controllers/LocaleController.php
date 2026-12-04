@@ -35,8 +35,8 @@ class LocaleController extends Controller
      */
     private function isSafeRedirect(string $url): bool
     {
-        // Header injection guard.
-        if (str_contains($url, "\r") || str_contains($url, "\n")) {
+        // Header injection and backslash normalization guard (browsers may normalize /\evil.com to //evil.com).
+        if (str_contains($url, "\r") || str_contains($url, "\n") || str_contains($url, '\\')) {
             return false;
         }
 
@@ -50,8 +50,13 @@ class LocaleController extends Controller
             return true;
         }
 
-        // An absolute URL is only safe when it targets this application's own
-        // host; url()->current() sends exactly this form.
+        // An absolute URL is only safe when it uses HTTP(S) and targets this
+        // application's own host; url()->current() sends exactly this form.
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+
         $host = parse_url($url, PHP_URL_HOST);
         $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
 
